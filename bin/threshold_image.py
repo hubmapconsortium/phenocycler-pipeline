@@ -7,6 +7,7 @@ from pprint import pprint
 from typing import NamedTuple, Optional
 
 import bioio
+import numpy as np
 
 from utils import find_channels_csv, is_true
 
@@ -91,10 +92,17 @@ def main(ome_tiff_file: Path, dataset_dir: Path):
     image = bioio.BioImage(ome_tiff_file)
     channels_csv = find_channels_csv(dataset_dir)
     clip_data = parse_channel_thresholds(channels_csv)
-    for i, channel_id in enumerate(image.channel_names):
-        min_value = clip_data.low.get(channel_id)
-        max_value = clip_data.high.get(channel_id)
-        print("Thresholding channel", channel_id, "with min", min_value, "and max", max_value)
+    # list of 2D arrays of pixel data, to be np.stack'd later
+    usable_pixel_data = []
+    # channel names after dropping those not to be used
+    usable_channel_names = []
+    for i, channel_name in enumerate(image.channel_names):
+        usable = clip_data.use.get(channel_name, True)
+        if not usable:
+            continue
+        min_value = clip_data.low.get(channel_name)
+        max_value = clip_data.high.get(channel_name)
+        print("Thresholding channel", channel_name, "with min", min_value, "and max", max_value)
         channel_data = image.data[:, i, :, :, :].copy()
         # Different semantics for lower and upper thresholds, so no usage
         # of something like `np.clip` with both values
@@ -102,10 +110,11 @@ def main(ome_tiff_file: Path, dataset_dir: Path):
             channel_data[channel_data < min_value] = 0
         if max_value is not None:
             channel_data[channel_data > max_value] = max_value
-        image.data[:, i, :, :, :] = channel_data
+        usable_pixel_data.append(channel_data)
+        usable_channel_names.append(channel_name)
     image_new = bioio.BioImage(
-        image.data.squeeze(),
-        channel_names=image.channel_names,
+        np.stack(usable_pixel_data),
+        channel_names=usable_channel_names,
         dim_order="CYX",
         physical_pixel_sizes=image.physical_pixel_sizes,
     )
