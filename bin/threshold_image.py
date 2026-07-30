@@ -8,7 +8,7 @@ from typing import NamedTuple, Optional
 
 import bioio
 
-from utils import find_channels_csv
+from utils import find_channels_csv, is_true
 
 threshold_low_col_names = [
     "threshold low",
@@ -16,11 +16,13 @@ threshold_low_col_names = [
 ]
 threshold_high_col_name = "threshold"
 channel_id_columns = ["channel_id", "channel id"]
+usable_col_name = "use channel in analysis"
 
 
 class ClipData(NamedTuple):
     low: dict[str, float]
     high: dict[str, float]
+    use: dict[str, bool]
 
 
 def get_column_name(
@@ -42,6 +44,7 @@ def get_column_name(
 def parse_channel_thresholds(channels_csv: Path) -> ClipData:
     thresholds_low = {}
     thresholds_high = {}
+    use = {}
     with open(channels_csv, newline="", encoding="utf-8-sig") as f:
         r = csv.DictReader(f)
         channel_id_column = get_column_name(r, channel_id_columns)
@@ -74,11 +77,14 @@ def parse_channel_thresholds(channels_csv: Path) -> ClipData:
                     "for column",
                     threshold_high_col_name,
                 )
+            # defualt to using columns
+            usable = is_true(line.get(usable_col_name, "Yes"))
+            use[channel] = usable
     print("Thresholds, low:")
     pprint(thresholds_low)
     print("Thresholds, high:")
     pprint(thresholds_high)
-    return ClipData(low=thresholds_low, high=thresholds_high)
+    return ClipData(low=thresholds_low, high=thresholds_high, use=use)
 
 
 def main(ome_tiff_file: Path, dataset_dir: Path):

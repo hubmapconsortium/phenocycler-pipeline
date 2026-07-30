@@ -32,6 +32,10 @@ def new_plot():
         plt.close()
 
 
+def is_true(s: str) -> bool:
+    return s.casefold() in {"true", "yes", "1"}
+
+
 def read_pipeline_config(config_path: Path):
     with open(config_path, "r") as s:
         config = yaml.safe_load(s)
