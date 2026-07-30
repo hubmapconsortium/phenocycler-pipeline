@@ -99,11 +99,12 @@ def main(ome_tiff_file: Path, dataset_dir: Path):
     for i, channel_name in enumerate(image.channel_names):
         usable = clip_data.use.get(channel_name, True)
         if not usable:
+            print("Omitting channel", channel_name, "marked 'do not use'")
             continue
         min_value = clip_data.low.get(channel_name)
         max_value = clip_data.high.get(channel_name)
         print("Thresholding channel", channel_name, "with min", min_value, "and max", max_value)
-        channel_data = image.data[:, i, :, :, :].copy()
+        channel_data = image.data[:, i, :, :, :].squeeze().copy()
         # Different semantics for lower and upper thresholds, so no usage
         # of something like `np.clip` with both values
         if min_value is not None:
