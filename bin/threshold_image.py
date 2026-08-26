@@ -9,7 +9,7 @@ from typing import NamedTuple, Optional
 import bioio
 import numpy as np
 
-from utils import find_channels_csv, is_true
+from utils import find_channels_csv, is_false
 
 threshold_low_col_names = [
     "threshold low",
@@ -78,8 +78,9 @@ def parse_channel_thresholds(channels_csv: Path) -> ClipData:
                     "for column",
                     threshold_high_col_name,
                 )
-            # defualt to using columns
-            usable = is_true(line.get(usable_col_name, "Yes"))
+            # "not is_false" instead of "is_true" so the default is to use a column
+            # whatever is in there, as long as it isn't "false" or "no" or "0"
+            usable = not is_false(line.get(usable_col_name, ""))
             use[channel] = usable
     print("Thresholds, low:")
     pprint(thresholds_low)
